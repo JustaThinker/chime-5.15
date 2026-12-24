@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential flex bison bc libssl-dev python3 zip unzip \
+            build-essential flex bison bc libssl-dev libelf-dev python3 zip unzip \
             cpio lz4 zstd kmod rsync curl ca-certificates git
 
       - name: Cache clang r450784e
@@ -82,7 +82,7 @@ jobs:
           grep -E 'CONFIG_CC_IS_CLANG|CONFIG_LTO_CLANG|CONFIG_CFI_CLANG|CONFIG_ARCH_BENGAL' "$OUT/.config"
           echo "TOOLCHAIN=$TC" >> "$GITHUB_ENV"
 
-      - name: Build Image, modules and dtbs
+      - name: Build dtbs
         run: |
           TC="$TOOLCHAIN"
           OUT="$GITHUB_WORKSPACE/out"
@@ -93,7 +93,20 @@ jobs:
             OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip" \
             READELF="$TC/bin/llvm-readelf" LLVM_IAS=1 \
             ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            Image modules dtbs
+            dtbs
+
+      - name: Build Image and modules
+        run: |
+          TC="$TOOLCHAIN"
+          OUT="$GITHUB_WORKSPACE/out"
+          export PATH="$TC/bin:$PATH"
+          make -C src/kernel O="$OUT" -j"$(nproc)" \
+            CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar" \
+            NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy" \
+            OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip" \
+            READELF="$TC/bin/llvm-readelf" LLVM_IAS=1 \
+            ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            Image modules
 
       - name: Collect outputs
         run: |
