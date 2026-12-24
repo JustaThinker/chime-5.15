@@ -85,6 +85,7 @@ jobs:
           TC="$TOOLCHAIN"
           OUT="$GITHUB_WORKSPACE/out"
           export PATH="$TC/bin:$PATH"
+          set +e
           make -C src/kernel O="$OUT" -j"$(nproc)" \
             CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar" \
             NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy" \
@@ -92,6 +93,32 @@ jobs:
             READELF="$TC/bin/llvm-readelf" LLVM_IAS=1 \
             ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             dtbs
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            Q="$OUT/arch/arm64/boot/dts/vendor/qcom"
+            "$OUT/scripts/dtc/dtc" -I dtb -O dts "$Q/bengal.dtb" > /tmp/base.dts 2>/dev/null
+            "$OUT/scripts/dtc/dtc" -I dtb -O dts "$Q/lime-bengal-idp-overlay.dtbo" > /tmp/ov.dts 2>/dev/null
+            python3 - <<'PY'
+          import re
+          b = open('/tmp/base.dts').read()
+          o = open('/tmp/ov.dts').read()
+          syms = set()
+          if '__symbols__' in b:
+              syms = set(re.findall(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=', b.split('__symbols__')[1].split('};')[0], re.M))
+          labels = []
+          if '__fixups__' in o:
+              labels = re.findall(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=', o.split('__fixups__')[1].split('};')[0], re.M)
+          print('base symbols:', len(syms), 'fixup labels:', len(labels))
+          for l in labels:
+              if l not in syms:
+                  print('MISSING IN BASE:', l)
+          if '__local_fixups__' in o:
+              print('has local fixups')
+          print('fdtoverlay rc:')
+          PY
+            "$OUT/scripts/dtc/fdtoverlay" -v -i "$Q/bengal.dtb" "$Q/lime-bengal-idp-overlay.dtbo" -o /tmp/t.dtb 2>&1 | tail -20
+          fi
+          exit $rc
 
       - name: Build Image and modules
         run: |
