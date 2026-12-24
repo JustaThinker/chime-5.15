@@ -7,8 +7,6 @@ on:
         description: "Build with Clang LTO + CFI (slower, matches GKI KMI)"
         type: boolean
         default: false
-  push:
-    branches: [main]
 
 jobs:
   build:

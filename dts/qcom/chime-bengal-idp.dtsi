@@ -58,7 +58,7 @@
 	thermal_message: thermal-message {
 		board-sensor = "VIRTUAL-SENSOR";
 	};
-	mtp_batterydata: qcom,battery-data {
+	chime_batterydata: qcom,battery-data {
 		qcom,batt-id-range-pct = <15>;
 		#include "qg-batterydata-NVT-6000mah.dtsi"
 		#include "qg-batterydata-XWD-6000mah.dtsi"
@@ -1093,6 +1093,7 @@
 };
 
 &pmi632_qg {
+	qcom,battery-data = <&chime_batterydata>;
 	qcom,tcss-enable;
 	qcom,tcss-entry-soc;
 };

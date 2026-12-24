@@ -26,6 +26,8 @@ const pinLines = L(path.join(OLD, 'bengal-pinctrl.dtsi'));
 
 let body = slice(idpLines, 8, 139); // &tlmm fpc pins ... pm6125_vadc
 body = body.replace(/reg = <ADC_GPIO4_PU2>;/g, 'reg = <ADC5_GPIO4_100K_PU>;');
+// 5.15 bengal-idp-pmi632.dtsi already defines mtp_batterydata.
+body = body.replace(/mtp_batterydata: qcom,battery-data/g, 'chime_batterydata: qcom,battery-data');
 
 const adcTm = `
 &pm6125_adc_tm {
@@ -76,6 +78,7 @@ ${slice(pinLines, 1460, 1471)}
 };
 
 &pmi632_qg {
+\tqcom,battery-data = <&chime_batterydata>;
 \tqcom,tcss-enable;
 \tqcom,tcss-entry-soc;
 };
