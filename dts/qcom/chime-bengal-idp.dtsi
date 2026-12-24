@@ -119,10 +119,6 @@
 	};
 };
 
-&qupv3_se1_i2c {
-	status = "disabled";
-	#include "smb1355.dtsi"
-};
 
 &qupv3_se4_2uart {
 	status = "ok";

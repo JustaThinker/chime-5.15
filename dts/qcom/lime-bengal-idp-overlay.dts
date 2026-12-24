@@ -3,6 +3,11 @@
 
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 
+&qupv3_se1_i2c {
+	status = "disabled";
+#include "smb1355.dtsi"
+};
+
 #include "bengal-idp-pmi632.dtsi"
 #include "bengal-thermal-pmi632-overlay.dtsi"
 #include "bengal-sde-display.dtsi"

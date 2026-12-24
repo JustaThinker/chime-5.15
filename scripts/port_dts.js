@@ -24,7 +24,8 @@ const copy = (src, dst) => fs.writeFileSync(dst, rd(src));
 const idpLines = L(path.join(OLD, 'bengal-idp.dtsi'));
 const pinLines = L(path.join(OLD, 'bengal-pinctrl.dtsi'));
 
-let body = slice(idpLines, 8, 139); // &tlmm fpc pins ... pm6125_vadc
+// &tlmm fpc pins .. &soc (drop the 4.19 smb1355 include block; the lime dts files include it before use)
+let body = slice(idpLines, 8, 118) + '\n' + slice(idpLines, 123, 139); // ... pm6125_vadc
 body = body.replace(/reg = <ADC_GPIO4_PU2>;/g, 'reg = <ADC5_GPIO4_100K_PU>;');
 // 5.15 bengal-idp-pmi632.dtsi already defines mtp_batterydata.
 body = body.replace(/mtp_batterydata: qcom,battery-data/g, 'chime_batterydata: qcom,battery-data');
@@ -202,6 +203,11 @@ const limeBoard = `/dts-v1/;
 
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 
+&qupv3_se1_i2c {
+	status = "disabled";
+#include "smb1355.dtsi"
+};
+
 #include "bengal-idp-pmi632.dtsi"
 #include "bengal-thermal-pmi632-overlay.dtsi"
 #include "bengal-sde-display.dtsi"
@@ -222,6 +228,12 @@ fs.writeFileSync(path.join(OUT_QCOM, 'lime-bengal-idp-overlay.dts'), limeBoard);
 const limeDtb = `/dts-v1/;
 
 #include "bengal.dtsi"
+
+&qupv3_se1_i2c {
+	status = "disabled";
+#include "smb1355.dtsi"
+};
+
 #include "bengal-idp-pmi632.dtsi"
 #include "bengal-thermal-pmi632-overlay.dtsi"
 #include "bengal-sde-display.dtsi"
