@@ -13,14 +13,13 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
     env:
-      KERNEL_BRANCH: creek-v-oss
-      DT_REPO: https://github.com/MiCode/kernel_devicetree.git
-      KERNEL_REPO: https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git
       CLANG_URL: https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android-gs-bluejay-5.10-android13-qpr3/clang-r450784e.tar.gz
 
     steps:
-      - name: Checkout build repo
+      - name: Checkout full kernel source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Install build packages
         run: |
@@ -43,23 +42,12 @@ jobs:
           curl -fL "$CLANG_URL" | tar -xz -C toolchains/clang-r450784e
           toolchains/clang-r450784e/bin/clang --version
 
-      - name: Clone 5.15 creek kernel and devicetree
-        run: |
-          git clone --depth 1 --branch "$KERNEL_BRANCH" "$KERNEL_REPO" src/kernel
-          git clone --depth 1 --branch "$KERNEL_BRANCH" "$DT_REPO" src/kernel_devicetree
-
-      - name: Apply chime DTS files
-        run: |
-          bash scripts/apply.sh src/kernel_devicetree
-          mkdir -p src/kernel/arch/arm64/boot/dts/vendor
-          rsync -a src/kernel_devicetree/ src/kernel/arch/arm64/boot/dts/vendor/
-
       - name: Configure kernel
         run: |
           TC="$GITHUB_WORKSPACE/toolchains/clang-r450784e"
           OUT="$GITHUB_WORKSPACE/out"
           export PATH="$TC/bin:$PATH"
-          MAKE=(make -C src/kernel O="$OUT"
+          MAKE=(make -C "$GITHUB_WORKSPACE" O="$OUT"
             CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar"
             NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy"
             OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip"
@@ -67,13 +55,13 @@ jobs:
             ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-)
 
           "${MAKE[@]}" gki_defconfig
-          src/kernel/scripts/kconfig/merge_config.sh -m -O "$OUT" "$OUT/.config" \
-            src/kernel/arch/arm64/configs/vendor/bengal_GKI.config \
-            configs/chime.config
-          src/kernel/scripts/config --file "$OUT/.config" -d WERROR
+          scripts/kconfig/merge_config.sh -m -O "$OUT" "$OUT/.config" \
+            arch/arm64/configs/vendor/bengal_GKI.config \
+            arch/arm64/configs/vendor/chime.config
+          scripts/config --file "$OUT/.config" -d WERROR
           if [ "${{ github.event.inputs.lto }}" != "true" ]; then
             # Fast bring-up build: no LTO/CFI.
-            src/kernel/scripts/config --file "$OUT/.config" \
+            scripts/config --file "$OUT/.config" \
               -d LTO_CLANG -d LTO_CLANG_FULL -d LTO_CLANG_THIN -d CFI_CLANG
           fi
           "${MAKE[@]}" olddefconfig
@@ -86,7 +74,7 @@ jobs:
           OUT="$GITHUB_WORKSPACE/out"
           export PATH="$TC/bin:$PATH"
           set +e
-          make -C src/kernel O="$OUT" -j"$(nproc)" \
+          make -C "$GITHUB_WORKSPACE" O="$OUT" -j"$(nproc)" \
             CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar" \
             NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy" \
             OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip" \
@@ -125,7 +113,7 @@ jobs:
           TC="$TOOLCHAIN"
           OUT="$GITHUB_WORKSPACE/out"
           export PATH="$TC/bin:$PATH"
-          make -C src/kernel O="$OUT" -j"$(nproc)" \
+          make -C "$GITHUB_WORKSPACE" O="$OUT" -j"$(nproc)" \
             CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar" \
             NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy" \
             OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip" \
@@ -146,7 +134,7 @@ jobs:
           ls -lR artifacts
 
       - name: Pack boot and dtbo images
-        run: bash scripts/pack_boot.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/out"
+        run: bash chime/scripts/pack_boot.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/out"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
