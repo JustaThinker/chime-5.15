@@ -8,20 +8,19 @@ DT="${1:?usage: apply.sh <kernel_devicetree repo>}"
 
 cp -f "$HERE"/dts/display/* "$HERE"/dts/qcom/* "$DT/qcom/"
 
-# Add the two lime overlays to the bengal board list in qcom/Makefile.
+# Add the monolithic lime DTB to the bengal dtb list in qcom/Makefile.
 node - "$DT/qcom/Makefile" <<'EOF'
 const fs = require('fs');
 const f = process.argv[2];
 let s = fs.readFileSync(f, 'utf8');
-if (s.includes('lime-bengal-idp-overlay.dtbo')) {
+if (s.includes('lime-bengal-idp.dtb')) {
   console.log('qcom/Makefile already patched');
 } else {
   const lines = s.split(/(?<=\n)/);
-  const i = lines.findIndex((l) => /^\s*bengal-idp-usbc-overlay\.dtbo\s*\\\s*$/.test(l.replace(/\r?\n$/, '')));
+  const i = lines.findIndex((l) => /^\s*bengal-overlays-dtb-\$\(CONFIG_ARCH_BENGAL\)\s*\+=/.test(l));
   if (i < 0) { console.error('anchor not found in qcom/Makefile'); process.exit(1); }
   const eol = lines[i].endsWith('\r\n') ? '\r\n' : '\n';
-  lines.splice(i + 1, 0,
-    '\t\tlime-bengal-idp-overlay.dtbo \\' + eol);
+  lines.splice(i, 0, 'bengal-dtb-$(CONFIG_ARCH_BENGAL) += lime-bengal-idp.dtb' + eol);
   fs.writeFileSync(f, lines.join(''));
   console.log('patched qcom/Makefile');
 }

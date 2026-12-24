@@ -218,4 +218,24 @@ const limeBoard = `/dts-v1/;
 `;
 fs.writeFileSync(path.join(OUT_QCOM, 'lime-bengal-idp-overlay.dts'), limeBoard);
 
+// Single monolithic DTB for direct use in boot.img (base + board + display).
+const limeDtb = `/dts-v1/;
+
+#include "bengal.dtsi"
+#include "bengal-idp-pmi632.dtsi"
+#include "bengal-thermal-pmi632-overlay.dtsi"
+#include "bengal-sde-display.dtsi"
+#include "chime-sde-display.dtsi"
+#include "chime-bengal-idp.dtsi"
+
+/ {
+	model = "Qualcomm Technologies, Inc. LIME BENGAL IDP";
+	compatible = "qcom,bengal-idp", "qcom,bengal", "qcom,idp";
+	qcom,msm-id = <444 0x10000>;
+	qcom,board-id = <34 0>;
+	qcom,pmic-id = <0x2D 0x25 0x0 0x0>;
+};
+`;
+fs.writeFileSync(path.join(OUT_QCOM, 'lime-bengal-idp.dts'), limeDtb);
+
 console.log('wrote dts files to', OUT_QCOM, 'and', OUT_DISP);
