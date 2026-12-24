@@ -1,0 +1,116 @@
+name: Build chime 5.15 kernel, dtb and dtbo
+
+on:
+  workflow_dispatch:
+    inputs:
+      lto:
+        description: "Build with Clang LTO + CFI (slower, matches GKI KMI)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      KERNEL_BRANCH: creek-v-oss
+      DT_REPO: https://github.com/MiCode/kernel_devicetree.git
+      KERNEL_REPO: https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git
+      CLANG_URL: https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android-gs-bluejay-5.10-android13-qpr3/clang-r450784e.tar.gz
+
+    steps:
+      - name: Checkout build repo
+        uses: actions/checkout@v4
+
+      - name: Install build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential flex bison bc libssl-dev python3 zip unzip \
+            cpio lz4 zstd kmod rsync curl ca-certificates git
+
+      - name: Cache clang r450784e
+        id: clang-cache
+        uses: actions/cache@v4
+        with:
+          path: toolchains/clang-r450784e
+          key: clang-r450784e-v1
+
+      - name: Download clang r450784e
+        if: steps.clang-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p toolchains/clang-r450784e
+          curl -fL "$CLANG_URL" | tar -xz -C toolchains/clang-r450784e
+          toolchains/clang-r450784e/bin/clang --version
+
+      - name: Clone 5.15 creek kernel and devicetree
+        run: |
+          git clone --depth 1 --branch "$KERNEL_BRANCH" "$KERNEL_REPO" src/kernel
+          git clone --depth 1 --branch "$KERNEL_BRANCH" "$DT_REPO" src/kernel_devicetree
+
+      - name: Apply chime DTS files
+        run: |
+          bash scripts/apply.sh src/kernel_devicetree
+          mkdir -p src/kernel/arch/arm64/boot/dts/vendor
+          rsync -a --delete src/kernel_devicetree/ src/kernel/arch/arm64/boot/dts/vendor/
+
+      - name: Configure kernel
+        run: |
+          TC="$GITHUB_WORKSPACE/toolchains/clang-r450784e"
+          OUT="$GITHUB_WORKSPACE/out"
+          export PATH="$TC/bin:$PATH"
+          MAKE=(make -C src/kernel O="$OUT"
+            CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar"
+            NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy"
+            OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip"
+            READELF="$TC/bin/llvm-readelf" LLVM_IAS=1
+            ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-)
+
+          "${MAKE[@]}" gki_defconfig
+          src/kernel/scripts/kconfig/merge_config.sh -m -O "$OUT" "$OUT/.config" \
+            src/kernel/arch/arm64/configs/vendor/bengal_GKI.config \
+            configs/chime.config
+          src/kernel/scripts/config --file "$OUT/.config" -d WERROR
+          if [ "${{ github.event.inputs.lto }}" != "true" ]; then
+            # Fast bring-up build: no LTO/CFI.
+            src/kernel/scripts/config --file "$OUT/.config" \
+              -d LTO_CLANG -d LTO_CLANG_FULL -d LTO_CLANG_THIN -d CFI_CLANG
+          fi
+          "${MAKE[@]}" olddefconfig
+          grep -E 'CONFIG_CC_IS_CLANG|CONFIG_LTO_CLANG|CONFIG_CFI_CLANG|CONFIG_ARCH_BENGAL' "$OUT/.config"
+          echo "TOOLCHAIN=$TC" >> "$GITHUB_ENV"
+
+      - name: Build Image, modules and dtbs
+        run: |
+          TC="$TOOLCHAIN"
+          OUT="$GITHUB_WORKSPACE/out"
+          export PATH="$TC/bin:$PATH"
+          make -C src/kernel O="$OUT" -j"$(nproc)" \
+            CC="$TC/bin/clang" LD="$TC/bin/ld.lld" AR="$TC/bin/llvm-ar" \
+            NM="$TC/bin/llvm-nm" OBJCOPY="$TC/bin/llvm-objcopy" \
+            OBJDUMP="$TC/bin/llvm-objdump" STRIP="$TC/bin/llvm-strip" \
+            READELF="$TC/bin/llvm-readelf" LLVM_IAS=1 \
+            ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            Image modules dtbs
+
+      - name: Collect outputs
+        run: |
+          mkdir -p artifacts/dtbs artifacts/modules
+          cp out/arch/arm64/boot/Image artifacts/
+          DTS=out/arch/arm64/boot/dts/vendor/qcom
+          ls -l "$DTS" | grep -E 'bengal\.dtb|lime-.*\.dtb|\.dtbo' || true
+          cp "$DTS"/bengal.dtb artifacts/dtbs/
+          cp "$DTS"/lime-bengal-idp-overlay.dtbo artifacts/dtbs/
+          cp "$DTS"/lime-sde-display-overlay.dtbo artifacts/dtbs/
+          cp "$DTS"/*lime*dtbs artifacts/dtbs/ 2>/dev/null || true
+          find out -name '*.ko' -exec cp {} artifacts/modules/ \;
+          ls -lR artifacts
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: chime-5.15-image-dtb-dtbo
+          path: artifacts/
+          if-no-files-found: error
