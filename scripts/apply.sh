@@ -21,8 +21,7 @@ if (s.includes('lime-bengal-idp-overlay.dtbo')) {
   if (i < 0) { console.error('anchor not found in qcom/Makefile'); process.exit(1); }
   const eol = lines[i].endsWith('\r\n') ? '\r\n' : '\n';
   lines.splice(i + 1, 0,
-    '\t\tlime-bengal-idp-overlay.dtbo \\' + eol,
-    '\t\tlime-sde-display-overlay.dtbo \\' + eol);
+    '\t\tlime-bengal-idp-overlay.dtbo \\' + eol);
   fs.writeFileSync(f, lines.join(''));
   console.log('patched qcom/Makefile');
 }

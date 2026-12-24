@@ -114,7 +114,6 @@ jobs:
           ls -l "$DTS" | grep -E 'bengal\.dtb|lime-.*\.dtb|\.dtbo' || true
           cp "$DTS"/bengal.dtb artifacts/dtbs/
           cp "$DTS"/lime-bengal-idp-overlay.dtbo artifacts/dtbs/
-          cp "$DTS"/lime-sde-display-overlay.dtbo artifacts/dtbs/
           cp "$DTS"/*lime*dtbs artifacts/dtbs/ 2>/dev/null || true
           find out -name '*.ko' -exec cp {} artifacts/modules/ \;
           ls -lR artifacts

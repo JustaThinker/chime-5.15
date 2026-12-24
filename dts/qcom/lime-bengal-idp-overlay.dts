@@ -5,6 +5,8 @@
 
 #include "bengal-idp-pmi632.dtsi"
 #include "bengal-thermal-pmi632-overlay.dtsi"
+#include "bengal-sde-display.dtsi"
+#include "chime-sde-display.dtsi"
 #include "chime-bengal-idp.dtsi"
 
 / {
