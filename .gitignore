@@ -6,3 +6,12 @@ out/
 src/
 toolchains/
 HANDOFF.md
+*.o
+*.ko
+*.dtb
+*.dtbo
+Image
+Image.gz
+magisk.apk
+magiskboot
+modroot/

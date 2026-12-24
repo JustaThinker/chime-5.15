@@ -1,0 +1,11 @@
+rtc-pm8xxx.ko
+qcom-vadc-common.ko
+qcom-spmi-adc5.ko
+qcom-spmi-adc-tm5.ko
+qcom-spmi-temp-alarm.ko
+msm-tsens-driver.ko
+qpnp-smb5-main.ko
+eud.ko
+phy-msm-qusb.ko
+phy-msm-ssusb-qmp.ko
+dwc3-msm.ko

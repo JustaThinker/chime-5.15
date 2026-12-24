@@ -56,6 +56,23 @@ while IFS= read -r m; do
   fi
 done < "$REPO/src/kernel/modules.list.msm.bengal"
 
+# Extra first-stage modules needed for lime bring-up (thermal/ADC and USB adb),
+# listed in dependency-safe load order.
+while IFS= read -r m; do
+  m=$(echo "$m" | tr -d '\r')
+  [ -z "$m" ] && continue
+  f=$(find "$REPO/artifacts/modules" -name "$m" | head -n1)
+  if [ -n "$f" ]; then
+    cp -f "$f" "$MR/"
+    if ! grep -qxF "$m" "$MR/modules.load"; then
+      echo "$m" >> "$MR/modules.load"
+    fi
+  else
+    echo "ERROR: module from modules.list.chime is missing: $m" >&2
+    exit 1
+  fi
+done < "$REPO/modules.list.chime"
+
 depmod -a -b modroot "$RELEASE"
 echo "first-stage modules: $(grep -c . "$MR/modules.load")"
 echo "not built / not found:${MISSING:- none}"
