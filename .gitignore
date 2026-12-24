@@ -1,0 +1,8 @@
+# Local build downloads/outputs (CI uploads artifacts separately)
+artifacts/
+artifact.zip
+bootwork/
+out/
+src/
+toolchains/
+HANDOFF.md

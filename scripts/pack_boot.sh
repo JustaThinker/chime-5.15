@@ -8,8 +8,15 @@ REPO="${1:?repo root}"
 OUT="${2:?out dir}"
 STOCK="$REPO/stock/boot.img"
 
+# Neutral dtbo image so the old 4.19 overlays are not applied to the 5.15 DT.
+if [ -x "$OUT/scripts/dtc/dtc" ]; then
+  "$OUT/scripts/dtc/dtc" -@ -I dts -O dtb -o dummy.dtbo "$REPO/dts/display/dummy-dtbo.dts"
+  python3 "$REPO/scripts/mkdtbo.py" dummy.dtbo "$REPO/artifacts/dtbo-empty.img"
+fi
+
 if [ ! -f "$STOCK" ]; then
   echo "No stock/boot.img in repo; skipping boot.img repack."
+  ls -l "$REPO/artifacts"
   exit 0
 fi
 
@@ -34,6 +41,7 @@ RELEASE=$(cat "$OUT/include/config/kernel.release")
 MR="modroot/lib/modules/$RELEASE"
 mkdir -p "$MR"
 : > "$MR/modules.load"
+MISSING=""
 while IFS= read -r m; do
   m=$(echo "$m" | tr -d '\r')
   [ -z "$m" ] && continue
@@ -41,11 +49,14 @@ while IFS= read -r m; do
   if [ -n "$f" ]; then
     cp "$f" "$MR/"
     echo "$m" >> "$MR/modules.load"
+  else
+    MISSING="$MISSING $m"
   fi
 done < "$REPO/src/kernel/modules.list.msm.bengal"
 
 depmod -a -b modroot "$RELEASE"
 echo "first-stage modules: $(grep -c . "$MR/modules.load")"
+echo "not built / not found:${MISSING:- none}"
 
 ./magiskboot cpio ramdisk.cpio "mkdir 0755 lib" || true
 ./magiskboot cpio ramdisk.cpio "mkdir 0755 lib/modules"
@@ -54,10 +65,4 @@ for f in "$MR"/*; do
   ./magiskboot cpio ramdisk.cpio "add 0644 lib/modules/$RELEASE/$(basename "$f") $f"
 done
 ./magiskboot repack stock-boot.img "$REPO/artifacts/boot-5.15.img"
-
-# Neutral dtbo image so the old 4.19 overlays are not applied to the 5.15 DT.
-if [ -x "$OUT/scripts/dtc/dtc" ]; then
-  "$OUT/scripts/dtc/dtc" -@ -I dts -O dtb -o dummy.dtbo "$REPO/dts/display/dummy-dtbo.dts"
-  python3 "$REPO/scripts/mkdtbo.py" dummy.dtbo "$REPO/artifacts/dtbo-empty.img"
-fi
 ls -l "$REPO/artifacts"
