@@ -6,7 +6,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 DT="${1:?usage: apply.sh <kernel_devicetree repo>}"
 
-cp -f "$HERE"/dts/display/*.dtsi "$HERE"/dts/display/*.dts "$HERE"/dts/qcom/*.dtsi "$HERE"/dts/qcom/*.dts "$DT/qcom/"
+cp -f "$HERE"/dts/display/* "$HERE"/dts/qcom/* "$DT/qcom/"
 
 # Add the two lime overlays to the bengal board list in qcom/Makefile.
 node - "$DT/qcom/Makefile" <<'EOF'

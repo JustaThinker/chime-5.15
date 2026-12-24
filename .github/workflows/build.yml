@@ -52,7 +52,7 @@ jobs:
         run: |
           bash scripts/apply.sh src/kernel_devicetree
           mkdir -p src/kernel/arch/arm64/boot/dts/vendor
-          rsync -a --delete src/kernel_devicetree/ src/kernel/arch/arm64/boot/dts/vendor/
+          rsync -a src/kernel_devicetree/ src/kernel/arch/arm64/boot/dts/vendor/
 
       - name: Configure kernel
         run: |
