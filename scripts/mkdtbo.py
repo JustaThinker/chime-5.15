@@ -19,7 +19,8 @@ def main():
     data = open(src, "rb").read()
     dt_off = (HDR + ENT + PAGE - 1) // PAGE * PAGE
     total = dt_off + len(data)
-    header = struct.pack(">8I", MAGIC, total, HDR, ENT, 1, HDR + ENT, PAGE, 0)
+    # dt_entries_offset points right after the 32-byte header, where the entry is.
+    header = struct.pack(">8I", MAGIC, total, HDR, ENT, 1, HDR, PAGE, 0)
     entry = struct.pack(">8I", len(data), dt_off,
                         0xFFFFFFFF, 0xFFFFFFFF,
                         0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF)

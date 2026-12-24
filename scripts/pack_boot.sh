@@ -47,8 +47,10 @@ while IFS= read -r m; do
   [ -z "$m" ] && continue
   f=$(find "$REPO/artifacts/modules" -name "$m" | head -n1)
   if [ -n "$f" ]; then
-    cp "$f" "$MR/"
-    echo "$m" >> "$MR/modules.load"
+    cp -f "$f" "$MR/"
+    if ! grep -qxF "$m" "$MR/modules.load"; then
+      echo "$m" >> "$MR/modules.load"
+    fi
   else
     MISSING="$MISSING $m"
   fi
