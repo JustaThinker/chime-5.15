@@ -60,6 +60,7 @@
 	};
 	chime_batterydata: qcom,battery-data {
 		qcom,batt-id-range-pct = <15>;
+		/delete-node/ qcom,alium_860_89032_0000_3600mAh;
 		#include "qg-batterydata-NVT-6000mah.dtsi"
 		#include "qg-batterydata-XWD-6000mah.dtsi"
 	};
@@ -1090,8 +1091,24 @@
 
 &pmi632_qg {
 	qcom,battery-data = <&chime_batterydata>;
+	qcom,qg-iterm-ma = <350>;
+	qcom,vbatt-cutoff-mv = <3400>;
+	qcom,fvss-enable;
+	qcom,fvss-vbatt-mv = <3500>;
+	qcom,s3-entry-ibat-ua = <30000>;
+	qcom,s3-exit-ibat-ua = <50000>;
 	qcom,tcss-enable;
 	qcom,tcss-entry-soc;
+};
+
+&pmi632_charger {
+	qcom,chg-term-src = <1>;
+	qcom,chg-term-current-ma = <(-200)>;
+	qcom,sec-charger-config = <0>;
+	qcom,flash-disable-soc = <1>;
+	qcom,thermal-mitigation = <3000000 3000000 2500000 2000000
+				1500000 1500000 1000000 1000000 700000
+				500000>;
 };
 
 &fsa4480 {
